@@ -7,6 +7,7 @@ public sealed class GlobalHotkeyService : IDisposable
 {
     public const int TranslateHotkeyId = 9001;
     public const int RefreshHotkeyId = 9002;
+    public const int RegionHotkeyId = 9003;
 
     private readonly HwndSource _hwndSource;
     private readonly HashSet<int> _registeredIds = new();

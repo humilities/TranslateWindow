@@ -65,38 +65,83 @@ public partial class OverlayWindow : Window
         ShowStatusBanner(message, WpfColor.FromRgb(96, 165, 250), autoHide: false);
     }
 
-    public void ShowResult(OverlayTranslationResult result, double overlayOpacity, string toggleHotkeyLabel)
+    public void ShowResult(OverlayTranslationResult result, AppSettings settings, string toggleHotkeyLabel)
     {
         TargetWindowHandle = result.TargetWindowHandle;
         _currentWindowRect = result.TargetWindowRect;
         HasActiveOverlay = true;
 
-        EnsureVisibleAtPhysicalBounds(result.TargetWindowRect);
+        RenderBadges(result.TargetWindowRect, result.Items, settings);
+
+        if (result.Items.Count == 0)
+        {
+            string msg = result.WarningMessage ?? "未检测到需要翻译的界面文本";
+            ShowStatusBanner(msg, WpfColor.FromRgb(251, 191, 36), autoHide: true);
+        }
+        else if (settings.ShowStatusBanner)
+        {
+            string banner = $"{result.Items.Count} 处已译 · {result.EngineUsed} · {result.ElapsedMs}ms · {toggleHotkeyLabel} 隐藏";
+            WpfColor dotColor = result.WarningMessage is null
+                ? WpfColor.FromRgb(52, 211, 153)
+                : WpfColor.FromRgb(251, 191, 36);
+            ShowStatusBanner(banner, dotColor, autoHide: true);
+        }
+        else
+        {
+            StatusBanner.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    public void ShowRegionOverlay(RegionTranslationResult result, AppSettings settings, string toggleHotkeyLabel)
+    {
+        TargetWindowHandle = 0;
+        _currentWindowRect = result.ScreenRect;
+        HasActiveOverlay = true;
+
+        RenderBadges(result.ScreenRect, result.Items, settings);
+        if (settings.ShowStatusBanner)
+        {
+            ShowStatusBanner(
+                $"区域原位贴图 ({result.Items.Count} 处) · 按 {toggleHotkeyLabel} 或切换窗口隐藏",
+                WpfColor.FromRgb(52, 211, 153),
+                autoHide: true);
+        }
+        else
+        {
+            StatusBanner.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void RenderBadges(PixelRect targetRect, IReadOnlyList<TranslatedOverlayItem> items, AppSettings settings)
+    {
+        EnsureVisibleAtPhysicalBounds(targetRect);
         OverlayCanvas.Children.Clear();
 
         var dpi = VisualTreeHelper.GetDpi(this);
         double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
         double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
 
-        double clampedOpacity = Math.Clamp(overlayOpacity, 0.55, 1.0);
+        double clampedOpacity = Math.Clamp(settings.OverlayOpacity, 0.55, 1.0);
+        double fontScale = Math.Clamp(settings.FontScale, 0.75, 1.4);
+        double cornerRadius = Math.Clamp(settings.BadgeCornerRadius, 0.0, 10.0);
 
-        foreach (var item in result.Items)
+        foreach (var item in items)
         {
             double x = item.PixelBounds.X / scaleX;
             double y = item.PixelBounds.Y / scaleY;
             double w = item.PixelBounds.Width / scaleX;
             double h = item.PixelBounds.Height / scaleY;
 
-            double padX = 3.0;
+            double padX = 3.5;
             double padY = 1.5;
 
             double badgeLeft = Math.Max(0, x - padX);
             double badgeTop = Math.Max(0, y - padY);
             double minWidth = Math.Max(w + padX * 2, 18);
-            double maxWidth = Math.Max(w * 1.45 + 16, w + 36);
+            double maxWidth = Math.Max(w * 1.5 + 20, w + 42);
             double badgeHeight = Math.Max(h + padY * 2, 17);
 
-            double fontSize = Math.Clamp(h * 0.78, 9.5, 28.0);
+            double fontSize = Math.Clamp(h * 0.78 * fontScale, 9.5, 30.0);
 
             var bgColor = WpfColor.FromArgb(
                 (byte)Math.Round(clampedOpacity * 255),
@@ -130,8 +175,8 @@ public partial class OverlayWindow : Window
                 Background = new WpfSolidColorBrush(bgColor),
                 BorderBrush = new WpfSolidColorBrush(item.BorderColor),
                 BorderThickness = new Thickness(0.75),
-                CornerRadius = new CornerRadius(3),
-                Padding = new Thickness(3, 0.5, 3, 0.5),
+                CornerRadius = new CornerRadius(cornerRadius),
+                Padding = new Thickness(3.5, 0.5, 3.5, 0.5),
                 MinWidth = minWidth,
                 MaxWidth = maxWidth,
                 Height = badgeHeight,
@@ -142,20 +187,6 @@ public partial class OverlayWindow : Window
             Canvas.SetLeft(badge, badgeLeft);
             Canvas.SetTop(badge, badgeTop);
             OverlayCanvas.Children.Add(badge);
-        }
-
-        if (result.Items.Count == 0)
-        {
-            string msg = result.WarningMessage ?? "未检测到需要翻译的界面文本";
-            ShowStatusBanner(msg, WpfColor.FromRgb(251, 191, 36), autoHide: true);
-        }
-        else
-        {
-            string banner = $"{result.Items.Count} 处已译 · {result.EngineUsed} · {result.ElapsedMs}ms · {toggleHotkeyLabel} 隐藏";
-            WpfColor dotColor = result.WarningMessage is null
-                ? WpfColor.FromRgb(52, 211, 153)
-                : WpfColor.FromRgb(251, 191, 36);
-            ShowStatusBanner(banner, dotColor, autoHide: true);
         }
     }
 

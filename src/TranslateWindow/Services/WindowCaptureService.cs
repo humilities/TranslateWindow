@@ -66,6 +66,40 @@ public sealed class WindowCaptureService
         }
     }
 
+    public (Bitmap Bitmap, PixelRect Bounds) CaptureVirtualDesktop()
+    {
+        var v = SystemInformation.VirtualScreen;
+        var bmp = new Bitmap(v.Width, v.Height, PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.CopyFromScreen(v.Left, v.Top, 0, 0, new Size(v.Width, v.Height), CopyPixelOperation.SourceCopy);
+        }
+        return (bmp, new PixelRect(v.Left, v.Top, v.Width, v.Height));
+    }
+
+    public static (WpfColor Background, WpfColor Foreground, WpfColor Border) ResolveOverlayColors(
+        OverlayThemeMode theme,
+        Bitmap bitmap,
+        PixelRect box)
+    {
+        return theme switch
+        {
+            OverlayThemeMode.DarkGlass => (
+                WpfColor.FromRgb(22, 26, 35),
+                WpfColor.FromRgb(243, 246, 252),
+                WpfColor.FromArgb(95, 148, 163, 184)),
+            OverlayThemeMode.LightCard => (
+                WpfColor.FromRgb(248, 250, 252),
+                WpfColor.FromRgb(18, 22, 31),
+                WpfColor.FromArgb(90, 100, 116, 139)),
+            OverlayThemeMode.HighContrast => (
+                WpfColor.FromRgb(29, 43, 83),
+                WpfColor.FromRgb(254, 240, 138),
+                WpfColor.FromArgb(190, 96, 165, 250)),
+            _ => SampleAdaptiveColors(bitmap, box)
+        };
+    }
+
     /// <summary>
     /// Samples the outer border around an OCR bounding box to infer an adaptive badge background,
     /// high-contrast text color, and subtle border color.

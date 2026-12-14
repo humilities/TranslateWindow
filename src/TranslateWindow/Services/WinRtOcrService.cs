@@ -32,7 +32,8 @@ public sealed class WinRtOcrService
         string preferredLanguageTag,
         string targetLanguage,
         bool skipAlreadyTarget,
-        CancellationToken ct)
+        CancellationToken ct,
+        double horizontalSplitRatio = 1.65)
     {
         var (engine, usedTag) = CreateEngine(preferredLanguageTag);
         if (engine is null)
@@ -77,7 +78,7 @@ public sealed class WinRtOcrService
                         w.BoundingRect.Height))
                     .ToList();
 
-                var segments = TextSegmentProcessor.SplitLineWords(words, scaleBack);
+                var segments = TextSegmentProcessor.SplitLineWords(words, scaleBack, horizontalSplitRatio);
                 foreach (var seg in segments)
                 {
                     if (TextSegmentProcessor.ShouldTranslate(seg.Text, targetLanguage, skipAlreadyTarget))

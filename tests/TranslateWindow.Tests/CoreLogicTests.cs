@@ -157,4 +157,64 @@ public sealed class CoreLogicTests
         Assert.Contains(segments, s => s.Text.Contains("Open", StringComparison.OrdinalIgnoreCase));
         Assert.True(segments[1].Bounds.X > segments[0].Bounds.Right);
     }
+
+    [Fact]
+    public void ParseGlossary_ParsesEqualsArrowsAndIgnoresComments()
+    {
+        var settings = new AppSettings
+        {
+            GlossaryText = """
+                # comment line
+                Viewport = 视口
+                Pull Request -> 拉取请求
+                invalid line without separator
+                Shader=着色器
+                """
+        };
+
+        var map = settings.ParseGlossary();
+        Assert.Equal(3, map.Count);
+        Assert.Equal("视口", map["viewport"]);
+        Assert.Equal("拉取请求", map["Pull Request"]);
+        Assert.Equal("着色器", map["Shader"]);
+    }
+
+    [Fact]
+    public void ResolveOverlayColors_RespectsFixedThemes()
+    {
+        using var bmp = new Bitmap(40, 40);
+        var box = new PixelRect(5, 5, 20, 14);
+
+        var (darkBg, darkFg, _) = WindowCaptureService.ResolveOverlayColors(OverlayThemeMode.DarkGlass, bmp, box);
+        Assert.True(darkBg.R < 40 && darkFg.R > 220);
+
+        var (lightBg, lightFg, _) = WindowCaptureService.ResolveOverlayColors(OverlayThemeMode.LightCard, bmp, box);
+        Assert.True(lightBg.R > 230 && lightFg.R < 40);
+
+        var (hcBg, hcFg, _) = WindowCaptureService.ResolveOverlayColors(OverlayThemeMode.HighContrast, bmp, box);
+        Assert.True(hcBg.B > hcBg.R && hcFg.R > 230 && hcFg.G > 220);
+    }
+
+    [Fact]
+    public void TranslationHistory_KeepsNewestFirstAndCapsSize()
+    {
+        var history = new TranslationHistoryService();
+        for (int i = 0; i < 35; i++)
+        {
+            history.Add(new TranslationHistoryEntry
+            {
+                Timestamp = DateTime.Now,
+                ModeLabel = "窗口原位",
+                ContextTitle = $"Win-{i}",
+                EngineUsed = "LLM",
+                ElapsedMs = 100,
+                Pairs = new[] { ("Settings", "设置") }
+            });
+        }
+
+        var all = history.GetAll();
+        Assert.Equal(30, all.Count);
+        Assert.Equal("Win-34", all[0].ContextTitle);
+        Assert.Equal("Win-5", all[^1].ContextTitle);
+    }
 }

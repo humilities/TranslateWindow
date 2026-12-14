@@ -11,9 +11,11 @@ public sealed class TrayIconManager : IDisposable
     private readonly NotifyIcon _notifyIcon;
     private readonly Icon _generatedIcon;
     private readonly ToolStripMenuItem _translateItem;
+    private readonly ToolStripMenuItem _regionItem;
     private readonly ToolStripMenuItem _refreshItem;
 
     public event Action? TranslateRequested;
+    public event Action? RegionRequested;
     public event Action? RefreshRequested;
     public event Action? HideOverlayRequested;
     public event Action? SettingsRequested;
@@ -26,6 +28,9 @@ public sealed class TrayIconManager : IDisposable
 
         _translateItem = new ToolStripMenuItem("翻译 / 隐藏当前窗口");
         _translateItem.Click += (_, _) => TranslateRequested?.Invoke();
+
+        _regionItem = new ToolStripMenuItem("框选局部区域翻译");
+        _regionItem.Click += (_, _) => RegionRequested?.Invoke();
 
         _refreshItem = new ToolStripMenuItem("强制刷新当前窗口译文");
         _refreshItem.Click += (_, _) => RefreshRequested?.Invoke();
@@ -44,6 +49,7 @@ public sealed class TrayIconManager : IDisposable
 
         var menu = new ContextMenuStrip();
         menu.Items.Add(_translateItem);
+        menu.Items.Add(_regionItem);
         menu.Items.Add(_refreshItem);
         menu.Items.Add(hideItem);
         menu.Items.Add(new ToolStripSeparator());
@@ -62,11 +68,13 @@ public sealed class TrayIconManager : IDisposable
         _notifyIcon.DoubleClick += (_, _) => SettingsRequested?.Invoke();
     }
 
-    public void UpdateHotkeyLabels(string translateHotkey, string refreshHotkey)
+    public void UpdateHotkeyLabels(string translateHotkey, string regionHotkey, string refreshHotkey)
     {
         _translateItem.Text = $"翻译 / 隐藏当前窗口 ({translateHotkey})";
+        _regionItem.Text = $"框选局部区域翻译 ({regionHotkey})";
         _refreshItem.Text = $"强制刷新当前窗口译文 ({refreshHotkey})";
-        _notifyIcon.Text = $"TranslateWindow ({translateHotkey} 翻译)";
+        string tooltip = $"TranslateWindow ({translateHotkey} 整窗 · {regionHotkey} 框选)";
+        _notifyIcon.Text = tooltip.Length > 63 ? tooltip[..63] : tooltip;
     }
 
     public void ShowBalloon(string title, string message, ToolTipIcon icon = ToolTipIcon.Info)

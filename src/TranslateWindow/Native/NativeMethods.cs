@@ -24,6 +24,9 @@ internal static class NativeMethods
     public const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
 
     public const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+    public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    public const int DWMWCP_ROUND = 2;
 
     public static readonly nint HWND_TOPMOST = new(-1);
     public const uint SWP_NOSIZE = 0x0001;
@@ -88,6 +91,22 @@ internal static class NativeMethods
         int dwAttribute,
         out RECT pvAttribute,
         int cbAttribute);
+
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmSetWindowAttribute(
+        nint hwnd,
+        int dwAttribute,
+        ref int pvAttribute,
+        int cbAttribute);
+
+    public static void ApplyDarkTitleBar(nint hwnd)
+    {
+        if (hwnd == 0) return;
+        int useDark = 1;
+        _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int));
+        int round = DWMWCP_ROUND;
+        _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
+    }
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

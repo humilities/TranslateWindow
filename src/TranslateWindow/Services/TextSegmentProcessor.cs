@@ -15,12 +15,16 @@ public readonly record struct WordBox(string Text, double X, double Y, double Wi
 /// </summary>
 public static class TextSegmentProcessor
 {
-    public static List<OcrSegment> SplitLineWords(IReadOnlyList<WordBox> words, double scaleBack = 1.0)
+    public static List<OcrSegment> SplitLineWords(
+        IReadOnlyList<WordBox> words,
+        double scaleBack = 1.0,
+        double horizontalSplitRatio = 1.65)
     {
         var results = new List<OcrSegment>();
         if (words.Count == 0)
             return results;
 
+        double clampedRatio = Math.Clamp(horizontalSplitRatio, 0.9, 4.0);
         var currentGroup = new List<WordBox> { words[0] };
 
         for (int i = 1; i < words.Count; i++)
@@ -29,7 +33,7 @@ public static class TextSegmentProcessor
             var curr = words[i];
             double gap = curr.X - prev.Right;
             double refHeight = Math.Max(prev.Height, curr.Height);
-            double splitThreshold = Math.Max(refHeight * 1.65, 22.0);
+            double splitThreshold = Math.Max(refHeight * clampedRatio, 18.0);
 
             if (gap > splitThreshold)
             {

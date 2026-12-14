@@ -71,13 +71,25 @@ public sealed class LlmTranslationProvider : ITranslationProvider
             ? targetLanguage
             : $"{settings.TargetLanguageDisplayName} ({targetLanguage})";
 
+        var glossary = settings.ParseGlossary();
+        string glossaryHint = glossary.Count > 0
+            ? "\nPreferred terminology glossary (follow strictly when applicable):\n" +
+              string.Join("\n", glossary.Take(40).Select(kv => $"- {kv.Key} => {kv.Value}"))
+            : string.Empty;
+
+        string extraHint = string.IsNullOrWhiteSpace(settings.CustomSystemPromptExtra)
+            ? string.Empty
+            : $"\nAdditional user instructions:\n{settings.CustomSystemPromptExtra.Trim()}";
+
         string systemPrompt =
             $"You are an expert desktop software UI translator. Translate every value in the input JSON object into {targetLabel}. " +
             "Rules:\n" +
             "1. Keep translations concise, idiomatic, and natural for desktop UI elements (menus, buttons, labels, tooltips, dialogs).\n" +
             "2. Preserve keyboard shortcuts (e.g. Ctrl+S), variables/placeholders, file extensions, and well-known brand names.\n" +
             "3. Input text comes from screen OCR and may contain minor character confusions (e.g. I/l or 0/O); infer the intended UI term naturally.\n" +
-            "4. Return ONLY a raw JSON object with the exact same numeric string keys and translated string values. No markdown, no explanations.";
+            "4. Return ONLY a raw JSON object with the exact same numeric string keys and translated string values. No markdown, no explanations." +
+            glossaryHint +
+            extraHint;
 
         string userPrompt = string.IsNullOrWhiteSpace(contextWindowTitle)
             ? inputJson
